@@ -57,6 +57,12 @@ def register_system_commands(bot):
         )
 
         embed.add_field(
+            name="/spotify_playlist_test",
+            value="Test Spotify playlist API access",
+            inline=False
+        )
+
+        embed.add_field(
             name="/queue",
             value="Show queue",
             inline=False
