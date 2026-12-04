@@ -6,7 +6,12 @@ from discord.ext import commands
 
 from commands.music import register_music_commands
 from commands.system import register_system_commands
-from config import CLOCK_SYNC_DELAY_SECONDS, STATUS_CHANNEL_ID, TOKEN
+from config import (
+    CLOCK_SYNC_DELAY_SECONDS,
+    GUILD_ID,
+    STATUS_CHANNEL_ID,
+    TOKEN,
+)
 from services.heartbeat_service import heartbeat_loop, load_status
 
 intents = discord.Intents.default()
@@ -28,6 +33,27 @@ async def on_ready():
     global heartbeat_task
 
     print(f"Logged in as {bot.user}")
+
+        # ==============================
+    # SLASH COMMAND SYNCHRONIZATION
+    # ==============================
+
+    guild = discord.Object(
+        id=GUILD_ID
+    )
+
+    bot.tree.copy_global_to(
+        guild=guild
+    )
+
+    synced = await bot.tree.sync(
+        guild=guild
+    )
+
+    print(
+        f"Synced {len(synced)} commands "
+        f"to guild {GUILD_ID}"
+    )
 
     # ==============================
     # HEARTBEAT (start only once)
