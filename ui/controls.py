@@ -1,7 +1,11 @@
 import discord
 
-from data.constants import COLORS, EMOJIS
+#from player.player_manager import get_player
 from ui.embeds import create_embed
+from data.constants import (
+    EMOJIS,
+    COLORS
+)
 
 
 class PlayerControls(discord.ui.View):
@@ -21,10 +25,9 @@ class PlayerControls(discord.ui.View):
         interaction: discord.Interaction,
         button: discord.ui.Button
     ):
-        assert interaction.guild is not None
         voice = interaction.guild.voice_client
 
-        if isinstance(voice, discord.VoiceClient) and voice.is_playing():
+        if voice and voice.is_playing():
 
             voice.stop()
 
@@ -77,12 +80,15 @@ class PlayerControls(discord.ui.View):
         interaction: discord.Interaction,
         button: discord.ui.Button
     ):
-        assert interaction.guild is not None
         voice = interaction.guild.voice_client
+
+        # player = get_player(
+        #     interaction.guild.id
+        # )
 
         self.player.clear_queue()
 
-        if isinstance(voice, discord.VoiceClient):
+        if voice:
             voice.stop()
 
         await interaction.response.send_message(

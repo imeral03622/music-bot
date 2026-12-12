@@ -125,51 +125,53 @@ async def _get_access_token() -> str:
 
             async with aiohttp.ClientSession(
                 timeout=HTTP_TIMEOUT
-            ) as session, session.post(
-                SPOTIFY_TOKEN_URL,
-                auth=aiohttp.BasicAuth(
-                    SPOTIFY_CLIENT_ID,
-                    SPOTIFY_CLIENT_SECRET
-                ),
-                data={
-                    "grant_type": "client_credentials"
-                }
-            ) as response:
+            ) as session:
 
-                if response.status != 200:
+                async with session.post(
+                    SPOTIFY_TOKEN_URL,
+                    auth=aiohttp.BasicAuth(
+                        SPOTIFY_CLIENT_ID,
+                        SPOTIFY_CLIENT_SECRET
+                    ),
+                    data={
+                        "grant_type": "client_credentials"
+                    }
+                ) as response:
 
-                    response_text = await response.text()
+                    if response.status != 200:
 
-                    raise SpotifyAuthenticationError(
-                        f"Spotify authentication failed: "
-                        f"{response.status} - {response_text}"
+                        response_text = await response.text()
+
+                        raise SpotifyAuthenticationError(
+                            f"Spotify authentication failed: "
+                            f"{response.status} - {response_text}"
+                        )
+
+                    data = await response.json()
+
+                    access_token = data.get(
+                        "access_token"
                     )
 
-                data = await response.json()
-
-                access_token = data.get(
-                    "access_token"
-                )
-
-                expires_in = data.get(
-                    "expires_in",
-                    3600
-                )
-
-                if not access_token:
-                    raise SpotifyAuthenticationError(
-                        "Spotify did not return an access token"
+                    expires_in = data.get(
+                        "expires_in",
+                        3600
                     )
 
-                _access_token = access_token
+                    if not access_token:
+                        raise SpotifyAuthenticationError(
+                            "Spotify did not return an access token"
+                        )
 
-                _token_expires_at = (
-                    time.monotonic()
-                    + int(expires_in)
-                    - 60
-                )
+                    _access_token = access_token
 
-                return _access_token
+                    _token_expires_at = (
+                        time.monotonic()
+                        + int(expires_in)
+                        - 60
+                    )
+
+                    return _access_token
 
         except SpotifyServiceError:
             raise
@@ -216,51 +218,53 @@ async def get_spotify_track_query(url: str) -> str:
 
         async with aiohttp.ClientSession(
             timeout=HTTP_TIMEOUT
-        ) as session, session.get(
-            request_url,
-            headers=headers,
-            params=params
-        ) as response:
+        ) as session:
 
-            if response.status == 404:
-                raise SpotifyTrackNotFoundError(
-                    "Spotify track was not found"
-                )
+            async with session.get(
+                request_url,
+                headers=headers,
+                params=params
+            ) as response:
 
-            if response.status == 401:
+                if response.status == 404:
+                    raise SpotifyTrackNotFoundError(
+                        "Spotify track was not found"
+                    )
 
-                global _access_token
-                global _token_expires_at
+                if response.status == 401:
 
-                _access_token = None
-                _token_expires_at = 0
+                    global _access_token
+                    global _token_expires_at
 
-                raise SpotifyAuthenticationError(
-                    "Spotify access token was rejected"
-                )
+                    _access_token = None
+                    _token_expires_at = 0
 
-            if response.status == 429:
+                    raise SpotifyAuthenticationError(
+                        "Spotify access token was rejected"
+                    )
 
-                retry_after = response.headers.get(
-                    "Retry-After",
-                    "unknown"
-                )
+                if response.status == 429:
 
-                raise SpotifyAPIError(
-                    f"Spotify rate limit exceeded. "
-                    f"Retry after: {retry_after}"
-                )
+                    retry_after = response.headers.get(
+                        "Retry-After",
+                        "unknown"
+                    )
 
-            if response.status != 200:
+                    raise SpotifyAPIError(
+                        f"Spotify rate limit exceeded. "
+                        f"Retry after: {retry_after}"
+                    )
 
-                response_text = await response.text()
+                if response.status != 200:
 
-                raise SpotifyAPIError(
-                    f"Spotify API error: "
-                    f"{response.status} - {response_text}"
-                )
+                    response_text = await response.text()
 
-            data = await response.json()
+                    raise SpotifyAPIError(
+                        f"Spotify API error: "
+                        f"{response.status} - {response_text}"
+                    )
+
+                data = await response.json()
 
     except SpotifyServiceError:
         raise

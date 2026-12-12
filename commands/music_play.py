@@ -27,21 +27,11 @@ def register_play_command(bot):
         query: str
     ):
 
-        assert interaction.guild is not None
         player = get_player(
             interaction.guild.id
         )
 
         await interaction.response.defer()
-
-        if not isinstance(interaction.user, discord.Member):
-
-            await send_followup_error(
-                interaction,
-                MESSAGES["not_in_voice"]
-            )
-
-            return
 
         if interaction.user.voice is None:
 
@@ -56,7 +46,6 @@ def register_play_command(bot):
 
         if voice_client is None:
 
-            assert interaction.user.voice.channel is not None
             voice_client = await (
                 interaction.user.voice.channel.connect()
             )
@@ -90,7 +79,7 @@ def register_play_command(bot):
                     query
                 )
 
-        except (OSError, RuntimeError, ValueError) as error:
+        except Exception as error:
 
             print(error)
 
@@ -101,10 +90,7 @@ def register_play_command(bot):
 
             return
 
-        if (
-            isinstance(voice_client, discord.VoiceClient)
-            and voice_client.is_playing()
-        ):
+        if voice_client.is_playing():
 
             player.add_to_queue(
                 track
@@ -133,8 +119,7 @@ def register_play_command(bot):
                 "Loading...",
                 track.title,
                 COLORS["info"]
-            ),
-            wait=True
+            )
         )
 
         await player.play_song(
@@ -142,11 +127,9 @@ def register_play_command(bot):
             track
         )
 
-        if loading_message is not None:
+        try:
 
-            try:
+            await loading_message.delete()
 
-                await loading_message.delete()
-
-            except discord.HTTPException:
-                pass
+        except Exception:
+            pass
