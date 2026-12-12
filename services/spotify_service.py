@@ -88,7 +88,7 @@ def is_spotify_track_url(url: str) -> bool:
             )
         )
 
-    except Exception:
+    except Exception:  # noqa: BLE001
         return False
 
 
