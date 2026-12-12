@@ -1,3 +1,5 @@
+from typing import cast
+
 import discord
 
 from commands.command_utils import send_error, send_success
@@ -19,8 +21,9 @@ def register_player_commands(bot):
         if interaction.guild is None:
             await send_error(
                 interaction,
-                MESSAGES["bot_not_connected"]
+                "This command can only be used in a server."
             )
+
             return
 
         player = get_player(
@@ -37,11 +40,7 @@ def register_player_commands(bot):
 
             return
 
-        embed = create_embed(
-            "Now Playing",
-            str(player.current_track),
-            COLORS["info"]
-        )
+        embed = player.current_track.create_embed()
 
         embed.set_author(
             name="Now Playing"
@@ -69,16 +68,10 @@ def register_player_commands(bot):
         interaction: discord.Interaction
     ):
 
-        if interaction.guild is None:
-            await send_error(
-                interaction,
-                MESSAGES["bot_not_connected"]
-            )
-            return
-
+        assert interaction.guild is not None
         voice_client = interaction.guild.voice_client
 
-        if not isinstance(voice_client, discord.VoiceClient):
+        if voice_client is None:
 
             await send_error(
                 interaction,
@@ -87,7 +80,7 @@ def register_player_commands(bot):
 
             return
 
-        if not voice_client.is_playing():
+        if not cast(discord.VoiceClient, voice_client).is_playing():
 
             await send_error(
                 interaction,
@@ -96,7 +89,7 @@ def register_player_commands(bot):
 
             return
 
-        voice_client.stop()
+        cast(discord.VoiceClient, voice_client).stop()
 
         await send_success(
             interaction,
@@ -112,13 +105,7 @@ def register_player_commands(bot):
         interaction: discord.Interaction
     ):
 
-        if interaction.guild is None:
-            await send_error(
-                interaction,
-                MESSAGES["bot_not_connected"]
-            )
-            return
-
+        assert interaction.guild is not None
         player = get_player(
             interaction.guild.id
         )
@@ -147,13 +134,7 @@ def register_player_commands(bot):
         interaction: discord.Interaction
     ):
 
-        if interaction.guild is None:
-            await send_error(
-                interaction,
-                MESSAGES["bot_not_connected"]
-            )
-            return
-
+        assert interaction.guild is not None
         player = get_player(
             interaction.guild.id
         )
@@ -163,8 +144,8 @@ def register_player_commands(bot):
 
         voice_client = interaction.guild.voice_client
 
-        if isinstance(voice_client, discord.VoiceClient):
-            voice_client.stop()
+        if voice_client is not None:
+            cast(discord.VoiceClient, voice_client).stop()
 
         await send_success(
             interaction,
@@ -180,13 +161,7 @@ def register_player_commands(bot):
         interaction: discord.Interaction
     ):
 
-        if interaction.guild is None:
-            await send_error(
-                interaction,
-                MESSAGES["bot_not_connected"]
-            )
-            return
-
+        assert interaction.guild is not None
         player = get_player(
             interaction.guild.id
         )
@@ -197,7 +172,7 @@ def register_player_commands(bot):
         player.current_track = None
         player.repeat_mode = False
 
-        if isinstance(voice_client, discord.VoiceClient):
+        if voice_client is not None:
             await voice_client.disconnect(force=True)
 
         await send_success(

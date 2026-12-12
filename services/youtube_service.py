@@ -77,13 +77,17 @@ async def get_fresh_stream_url(
     def extract():
 
         ydl_opts = {
-            "format": "bestaudio/best",
+            "format": "bestaudio[ext=webm]/bestaudio/best",
             "quiet": True,
-            "no_warnings": False,
             "noplaylist": True,
-            "retries": 3,
-            "fragment_retries": 3,
-            "socket_timeout": 20,
+            "extractor_args": {
+                "youtube": {
+                    "player_client": [
+                        "android",
+                        "web"
+                    ]
+                }
+            }
         }
 
         with yt_dlp.YoutubeDL(
@@ -95,17 +99,30 @@ async def get_fresh_stream_url(
                 download=False
             )
 
-            if not info:
-                raise NoSearchResultsError(
-                    "YouTube returned no video information"
-                )
+            formats = info.get(
+                "formats",
+                [],
+            ) or []
 
-            stream_url = info.get("url")
+            audio_formats = [
+                fmt
+                for fmt in formats
+                if fmt.get("acodec") != "none"
+                and fmt.get("vcodec") == "none"
+            ]
+
+            best = (
+                audio_formats[-1]
+                if audio_formats
+                else None
+            )
+
+            stream_url = (
+                best or info
+            ).get("url")
 
             if not isinstance(stream_url, str):
-                raise TypeError(
-                    "YouTube did not return a valid stream URL"
-                )
+                raise TypeError("No audio stream URL found")
 
             return stream_url
 
@@ -196,7 +213,7 @@ async def search_track(
                         source=source_name
                     )
 
-                except yt_dlp.utils.DownloadError: # type: ignore
+                except yt_dlp.utils.DownloadError:
                     logger.exception("YouTube search failed for %r", query)
                     continue
 

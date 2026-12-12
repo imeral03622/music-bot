@@ -27,11 +27,14 @@ def register_play_command(bot):
         query: str
     ):
 
+        assert interaction.guild is not None
+        player = get_player(
+            interaction.guild.id
+        )
+
         await interaction.response.defer()
 
-        guild = interaction.guild
-
-        if guild is None or not isinstance(interaction.user, discord.Member):
+        if not isinstance(interaction.user, discord.Member):
 
             await send_followup_error(
                 interaction,
@@ -40,9 +43,7 @@ def register_play_command(bot):
 
             return
 
-        member = interaction.user
-
-        if member.voice is None:
+        if interaction.user.voice is None:
 
             await send_followup_error(
                 interaction,
@@ -51,35 +52,14 @@ def register_play_command(bot):
 
             return
 
-        voice_channel = member.voice.channel
-
-        if voice_channel is None:
-
-            await send_followup_error(
-                interaction,
-                MESSAGES["not_in_voice"]
-            )
-
-            return
-
-        player = get_player(guild.id)
-
-        voice_client = guild.voice_client
+        voice_client = interaction.guild.voice_client
 
         if voice_client is None:
 
+            assert interaction.user.voice.channel is not None
             voice_client = await (
-                voice_channel.connect()
+                interaction.user.voice.channel.connect()
             )
-
-        if not isinstance(voice_client, discord.VoiceClient):
-
-            await send_followup_error(
-                interaction,
-                MESSAGES["track_load_error"]
-            )
-
-            return
 
         try:
 
@@ -110,7 +90,7 @@ def register_play_command(bot):
                     query
                 )
 
-        except (discord.HTTPException, OSError, RuntimeError, ValueError) as error:
+        except (OSError, RuntimeError, ValueError) as error:
 
             print(error)
 
@@ -121,7 +101,10 @@ def register_play_command(bot):
 
             return
 
-        if voice_client.is_playing():
+        if (
+            isinstance(voice_client, discord.VoiceClient)
+            and voice_client.is_playing()
+        ):
 
             player.add_to_queue(
                 track
@@ -160,4 +143,10 @@ def register_play_command(bot):
         )
 
         if loading_message is not None:
-            await loading_message.delete()
+
+            try:
+
+                await loading_message.delete()
+
+            except discord.HTTPException:
+                pass
